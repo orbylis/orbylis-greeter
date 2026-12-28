@@ -119,6 +119,16 @@ DBusMessage? serve (DBusConnection connection, owned DBusMessage message, bool i
             properties = settings_properties ();
         }
         reply.set_body (new Variant.tuple ({ properties }));
+    } else if (path == "/org/freedesktop/portal/desktop" && member == "Read") {
+        var ns = body.get_child_value (0).get_string ();
+        var key = body.get_child_value (1).get_string ();
+        if (ns == "org.freedesktop.appearance" && key == "color-scheme") {
+            reply.set_body (new Variant ("(v)", new Variant.variant (new Variant.uint32 (1))));
+        } else {
+            reply = new DBusMessage.method_error_literal (message, "org.freedesktop.portal.Error.NotFound", key);
+        }
+    } else if (path == "/org/freedesktop/portal/desktop" && member == "ReadAll") {
+        reply.set_body (new Variant.parsed ("({'org.freedesktop.appearance': {'color-scheme': <uint32 1>}},)"));
     } else if (member == "GetRemoteDesktopClient") {
         reply.set_body (new Variant ("(b)", remote_client));
     } else if (member == "GetCapsLockState" || member == "GetNumLockState") {
@@ -159,11 +169,15 @@ void* serve_bus () {
             Environment.get_variable ("DBUS_SESSION_BUS_ADDRESS"),
             DBusConnectionFlags.AUTHENTICATION_CLIENT | DBusConnectionFlags.MESSAGE_BUS_CONNECTION);
         connection.add_filter (serve);
-        foreach (var name in new string[] {
+        string[] names = {
             "org.freedesktop.Accounts", "org.freedesktop.login1", "com.oculusdesktop.Family1",
             "com.oculusdesktop.gala.Afterimage", "com.oculusdesktop.gala",
             "com.oculusdesktop.gala.DesktopIntegration"
-        }) {
+        };
+        if (Greeter.Application.lock_mode) {
+            names += "org.freedesktop.portal.Desktop";
+        }
+        foreach (var name in names) {
             connection.call_sync ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                 "RequestName", new Variant ("(su)", name, 0), null, DBusCallFlags.NONE, -1);
         }
@@ -512,19 +526,50 @@ void test_manual_login () {
     wait_until (() => """"username":"sam"""" in asked ());
 }
 
+void test_lock_preserves_session_settings () {
+    var me = Environment.get_user_name ();
+    wait_until (() => all (window (), typeof (Greeter.UserCard)).length > 0);
+    /* Wait until the user card has been selected and authentication has started */
+    var started = "";
+    wait_until (() => {
+        started += fake_pam_take ();
+        return "start " in started;
+    });
+    assert_true ("start pantheon-screenlock-remote %s".printf (me) in started);
+
+    /* Lock mode runs in the user's own session: selecting their card must not overwrite live session GSettings */
+    var interface_settings = new Settings ("org.gnome.desktop.interface");
+    assert_cmpstr (interface_settings.get_string ("gtk-theme"), CompareOperator.EQ, "io.elementary.stylesheet.blueberry-tokyo");
+    assert_cmpstr (interface_settings.get_string ("font-name"), CompareOperator.EQ, "JetBrains Mono 9");
+    assert_cmpstr (interface_settings.get_string ("document-font-name"), CompareOperator.EQ, "JetBrains Mono 10");
+    assert_cmpstr (interface_settings.get_string ("monospace-font-name"), CompareOperator.EQ, "JetBrains Mono 10");
+    assert_cmpint (interface_settings.get_int ("cursor-size"), CompareOperator.EQ, 24);
+    var background = new Settings ("org.gnome.desktop.background");
+    assert_cmpint (background.get_enum ("picture-options"), CompareOperator.EQ, 2);
+    assert_cmpstr (background.get_string ("picture-uri"), CompareOperator.EQ, "file:///usr/share/backgrounds/oculus-tokyo-day.jpg");
+    assert_cmpstr (background.get_string ("primary-color"), CompareOperator.EQ, "#1a1b26");
+    var mouse = new Settings ("org.gnome.desktop.peripherals.mouse");
+    assert_false (mouse.get_boolean ("left-handed"));
+    assert_cmpfloat (mouse.get_double ("speed"), CompareOperator.EQ, 0.0);
+    var keyboard = new Settings ("org.gnome.desktop.input-sources");
+    assert_cmpstr (keyboard.get_value ("sources").print (false), CompareOperator.EQ, "[('xkb', 'us')]");
+    assert_true (keyboard.get_uint ("current") == 0);
+    var light = new Settings ("org.gnome.settings-daemon.plugins.color");
+    assert_false (light.get_boolean ("night-light-enabled"));
+    assert_true (light.get_uint ("night-light-temperature") == 6500);
+    var power = new Settings ("org.gnome.settings-daemon.plugins.power");
+    assert_cmpint (power.get_int ("sleep-inactive-ac-timeout"), CompareOperator.EQ, 3600);
+    assert_false (new Settings ("io.elementary.desktop.wingpanel").get_boolean ("use-transparency"));
+    /* Dark style still follows the real session portal without Greeter.SettingsPortal clobbering it */
+    assert_true (Gtk.Settings.get_default ().gtk_application_prefer_dark_theme);
+}
+
 void test_lock () {
     var me = Environment.get_user_name ();
     wait_until (() => all (window (), typeof (Greeter.UserCard)).length > 0);
     /* Only the user whose session is locked, and no way to sign in as another */
     assert_cmpint (all (window (), typeof (Greeter.UserCard)).length, CompareOperator.EQ, 1);
     var mine = card (me);
-    var started = "";
-    wait_until (() => {
-        started += fake_pam_take ();
-        return "start " in started;
-    });
-    /* A remote desktop client can type into this screen: no PIN for it */
-    assert_true ("start pantheon-screenlock-remote %s".printf (me) in started);
 
     fake_pam_say ("Place your finger on the fingerprint reader", 2);
     assert_true (mine.use_fingerprint);
@@ -549,6 +594,9 @@ void test_lock () {
     called ();
     fake_pam_finish (true);
     assert_true ("Unlock /org/freedesktop/login1/session/seat" in called ());
+    var greeter_settings = new Settings ("io.elementary.greeter");
+    assert_cmpstr (greeter_settings.get_string ("last-user"), CompareOperator.EQ, "sam");
+    assert_cmpstr (greeter_settings.get_string ("last-session-type"), CompareOperator.EQ, "pantheon-wayland");
 }
 
 void test_no_users () {
@@ -647,6 +695,31 @@ int main (string[] args) {
     new Settings ("io.elementary.greeter").set_string ("last-user", "sam");
     if (mode == "greeter") {
         greetd.expect (secret ("Password:"));
+    } else if (mode == "lock") {
+        /* Pre-populate live session settings with values distinct from AccountsService */
+        var interface_settings = new Settings ("org.gnome.desktop.interface");
+        interface_settings.set_string ("gtk-theme", "io.elementary.stylesheet.blueberry-tokyo");
+        interface_settings.set_string ("font-name", "JetBrains Mono 9");
+        interface_settings.set_string ("document-font-name", "JetBrains Mono 10");
+        interface_settings.set_string ("monospace-font-name", "JetBrains Mono 10");
+        interface_settings.set_int ("cursor-size", 24);
+        var background = new Settings ("org.gnome.desktop.background");
+        background.set_enum ("picture-options", 2);
+        background.set_string ("picture-uri", "file:///usr/share/backgrounds/oculus-tokyo-day.jpg");
+        background.set_string ("primary-color", "#1a1b26");
+        var mouse = new Settings ("org.gnome.desktop.peripherals.mouse");
+        mouse.set_boolean ("left-handed", false);
+        mouse.set_double ("speed", 0.0);
+        var keyboard = new Settings ("org.gnome.desktop.input-sources");
+        keyboard.set_value ("sources", new Variant.parsed ("[('xkb', 'us')]"));
+        keyboard.set_uint ("current", 0);
+        var light = new Settings ("org.gnome.settings-daemon.plugins.color");
+        light.set_boolean ("night-light-enabled", false);
+        light.set_uint ("night-light-temperature", 6500);
+        var power = new Settings ("org.gnome.settings-daemon.plugins.power");
+        power.set_int ("sleep-inactive-ac-timeout", 3600);
+        new Settings ("io.elementary.desktop.wingpanel").set_boolean ("use-transparency", false);
+        new Settings ("io.elementary.greeter").set_string ("last-session-type", "pantheon-wayland");
     }
     start_application ();
 
@@ -659,6 +732,7 @@ int main (string[] args) {
         Test.add_func ("/window/sign-in", test_sign_in);
         Test.add_func ("/window/manual-login", test_manual_login);
     } else if (mode == "lock") {
+        Test.add_func ("/window/lock-preserves-session-settings", test_lock_preserves_session_settings);
         Test.add_func ("/window/lock", test_lock);
     } else {
         Test.add_func ("/window/no-users", test_no_users);

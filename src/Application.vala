@@ -48,30 +48,30 @@ public class Greeter.Application : Gtk.Application {
 
         // In lock mode we run inside the user's session, which already has a real portal and settings
         if (!lock_mode) {
-        GLib.Bus.own_name (
-            SESSION,
-            "org.freedesktop.portal.Desktop",
-            NONE,
-            (connection, name) => {
-                try {
-                    connection.register_object ("/org/freedesktop/portal/desktop", SettingsPortal.get_default ());
-                } catch (Error e) {
-                    critical ("Unable to register the object: %s", e.message);
-                }
-            },
-            () => debug ("org.freedesktop.portal.Desktop acquired"),
-            () => debug ("org.freedesktop.portal.Desktop lost")
-        );
-        }
+            GLib.Bus.own_name (
+                SESSION,
+                "org.freedesktop.portal.Desktop",
+                NONE,
+                (connection, name) => {
+                    try {
+                        connection.register_object ("/org/freedesktop/portal/desktop", SettingsPortal.get_default ());
+                    } catch (Error e) {
+                        critical ("Unable to register the object: %s", e.message);
+                    }
+                },
+                () => debug ("org.freedesktop.portal.Desktop acquired"),
+                () => debug ("org.freedesktop.portal.Desktop lost")
+            );
 
-        unowned var gtk_settings = Gtk.Settings.get_default ();
-        unowned var settings_portal = SettingsPortal.get_default ();
+            unowned var gtk_settings = Gtk.Settings.get_default ();
+            unowned var settings_portal = SettingsPortal.get_default ();
 
-        gtk_settings.gtk_application_prefer_dark_theme = settings_portal.prefers_color_scheme == 1;
-
-        settings_portal.notify["prefers-color-scheme"].connect (() => {
             gtk_settings.gtk_application_prefer_dark_theme = settings_portal.prefers_color_scheme == 1;
-        });
+
+            settings_portal.notify["prefers-color-scheme"].connect (() => {
+                gtk_settings.gtk_application_prefer_dark_theme = settings_portal.prefers_color_scheme == 1;
+            });
+        }
 
         var settings = new GLib.Settings ("io.elementary.greeter");
 

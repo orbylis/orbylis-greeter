@@ -418,7 +418,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
 
     private void authentication_complete () {
         var user_card = current_card as Greeter.UserCard;
-        if (user_card != null) {
+        if (user_card != null && !Greeter.Application.lock_mode) {
             gsettings.set_string ("last-user", user_card.user.user_name);
         }
 
@@ -438,9 +438,11 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
                     }
                 }
 
-                gsettings.set_string ("last-session-type", session);
-                if (user_card != null && !Greeter.Application.lock_mode) {
-                    user_card.user.set_session (session);
+                if (!Greeter.Application.lock_mode) {
+                    gsettings.set_string ("last-session-type", session);
+                    if (user_card != null) {
+                        user_card.user.set_session (session);
+                    }
                 }
 
                 if (!Greeter.Application.lock_mode && !installer_mode) {

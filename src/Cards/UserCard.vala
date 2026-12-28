@@ -558,7 +558,11 @@ public class Greeter.UserCard : Greeter.BaseCard {
         form_revealer.reveal_child = true;
         main_box.remove_css_class ("collapsed");
 
-        set_settings ();
+        // In lock mode we run inside the user's session, where their own GSettings are already live;
+        // mirroring AccountsService back into dconf overwrites session keys such as gtk-theme and wallpaper.
+        if (!Greeter.Application.lock_mode) {
+            set_settings ();
+        }
         grab_focus ();
 
         start_authentication (user.user_name);
