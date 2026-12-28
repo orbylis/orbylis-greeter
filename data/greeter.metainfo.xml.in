@@ -15,11 +15,6 @@
 
   <content_rating type="oars-1.1" />
 
-  <screenshots>
-    <screenshot type="default">
-      <image>https://raw.githubusercontent.com/oculus-desktop/oculus-greeter/HEAD/data/screenshot.png</image>
-    </screenshot>
-  </screenshots>
 
   <provides>
     <binary>com.oculusdesktop.greeter</binary>
