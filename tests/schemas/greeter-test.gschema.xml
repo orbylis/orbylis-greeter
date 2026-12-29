@@ -28,7 +28,7 @@
     <key type="b" name="tap-to-click"><default>false</default></key>
     <key type="b" name="two-finger-scrolling-enabled"><default>false</default></key>
   </schema>
-  <schema id="io.elementary.settings-daemon.prefers-color-scheme" path="/greeter-test/io/elementary/settings-daemon/prefers-color-scheme/">
+  <schema id="org.orbylis.settings-daemon.prefers-color-scheme" path="/greeter-test/io/elementary/settings-daemon/prefers-color-scheme/">
     <key type="(dd)" name="last-coordinates"><default>(0.0, 0.0)</default></key>
     <key enum="greeter.test.choice" name="prefer-dark-schedule"><default>'first'</default></key>
     <key type="d" name="prefer-dark-schedule-from"><default>0.0</default></key>
@@ -42,10 +42,10 @@
     <key type="s" name="picture-uri"><default>''</default></key>
     <key type="s" name="primary-color"><default>''</default></key>
   </schema>
-  <schema id="io.elementary.desktop.wingpanel" path="/greeter-test/io/elementary/desktop/wingpanel/">
+  <schema id="org.orbylis.desktop.wingpanel" path="/greeter-test/io/elementary/desktop/wingpanel/">
     <key type="b" name="use-transparency"><default>false</default></key>
   </schema>
-  <schema id="io.elementary.desktop.wingpanel.power" path="/greeter-test/io/elementary/desktop/wingpanel/power/">
+  <schema id="org.orbylis.desktop.wingpanel.power" path="/greeter-test/io/elementary/desktop/wingpanel/power/">
     <key type="b" name="show-percentage"><default>false</default></key>
   </schema>
   <schema id="org.gnome.settings-daemon.plugins.color" path="/greeter-test/org/gnome/settings-daemon/plugins/color/">

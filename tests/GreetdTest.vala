@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 // The greetd client against a scripted greetd on a socket, session files from a folder of the test's own, the
@@ -160,9 +160,9 @@ void test_migration () {
     try {
         greetd.expect (secret ("Password:"));
         client.authenticate ("sam");
-        greetd.expect (info ("oculus-home-migrate:state starting"));
-        greetd.expect (info ("oculus-home-migrate:progress 1 4"));
-        greetd.expect ("""{"type":"auth_message","auth_message_type":"visible","auth_message":"oculus-home-migrate?:battery"}""");
+        greetd.expect (info ("orbylis-home-migrate:state starting"));
+        greetd.expect (info ("orbylis-home-migrate:progress 1 4"));
+        greetd.expect ("""{"type":"auth_message","auth_message_type":"visible","auth_message":"orbylis-home-migrate?:battery"}""");
         client.respond ("hunter2");
         loop.run ();
         assert_cmpstr (states[0], CompareOperator.EQ, "state starting");

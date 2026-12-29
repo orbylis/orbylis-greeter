@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema path="/io/elementary/greeter/" id="io.elementary.greeter">
+  <schema path="/org/orbylis/greeter/" id="org.orbylis.greeter">
     <key type="s" name="last-user">
       <default>''</default>
       <summary>Last selected user</summary>

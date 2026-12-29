@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/com/oculusdesktop/greeter">
+  <gresource prefix="/org/orbylis/greeter">
     <file compressed="true">Application.css</file>
   </gresource>
-  <gresource prefix="/com/oculusdesktop/greeter/icons">
+  <gresource prefix="/org/orbylis/greeter/icons">
     <file alias="/symbolic/fingerprint.svg" compressed="true">fingerprint.svg</file>
     <file alias="scalable/status/input-keyboard-capslock-symbolic.svg" compressed="true">icons/input-keyboard-capslock-symbolic.svg</file>
     <file alias="scalable/status/input-keyboard-numlock-symbolic.svg" compressed="true">icons/input-keyboard-numlock-symbolic.svg</file>

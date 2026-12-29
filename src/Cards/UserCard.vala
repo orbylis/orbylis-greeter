@@ -207,7 +207,7 @@ public class Greeter.UserCard : Greeter.BaseCard {
         offer_pin.begin ();
     }
 
-    // Oculus Desktop: say so when the password field also takes this account's PIN (see oculus-desktop/oculus-keyring)
+    // Orbylis Desktop: say so when the password field also takes this account's PIN (see orbylis/orbylis-keyring)
     private async void offer_pin () {
         // A PIN is not accepted while a remote desktop client is connected, so do not ask for one then
         if (Greeter.LockClient.remote_client_connected ()) {
@@ -218,7 +218,7 @@ public class Greeter.UserCard : Greeter.BaseCard {
 
         try {
             var client = new SocketClient ();
-            var connection = yield client.connect_async (new UnixSocketAddress ("/run/oculus-pin.sock"), null);
+            var connection = yield client.connect_async (new UnixSocketAddress ("/run/orbylis-pin.sock"), null);
 
             var request = new ByteArray ();
             request.append ("status".data);
@@ -251,12 +251,12 @@ public class Greeter.UserCard : Greeter.BaseCard {
             return "";
         }
 
-        var path = Path.build_filename ("/", "var", "lib", "oculus-greeter", "wallpaper", user.user_name);
+        var path = Path.build_filename ("/", "var", "lib", "orbylis-greeter", "wallpaper", user.user_name);
         if (FileUtils.test (path, EXISTS) && FileUtils.test (path, IS_REGULAR)) {
             return path;
         }
 
-        return "/usr/share/backgrounds/oculus/default.png";
+        return "/usr/share/backgrounds/orbylis/default.png";
     }
 
     private void set_background_image () {
@@ -286,7 +286,7 @@ public class Greeter.UserCard : Greeter.BaseCard {
 
             background_picture.paintable = (Gdk.Texture.for_pixbuf (pixbuf));
         } else {
-            background_picture.set_filename ("/usr/share/backgrounds/oculus/default.png");
+            background_picture.set_filename ("/usr/share/backgrounds/orbylis/default.png");
         }
 
         var clamp = new Adw.Clamp () {
@@ -473,7 +473,7 @@ public class Greeter.UserCard : Greeter.BaseCard {
         set_or_reset_settings_key (interface_settings, "font-name", settings_act.font_name);
         set_or_reset_settings_key (interface_settings, "monospace-font-name", settings_act.monospace_font_name);
 
-        var settings_daemon_settings = new GLib.Settings ("io.elementary.settings-daemon.prefers-color-scheme");
+        var settings_daemon_settings = new GLib.Settings ("org.orbylis.settings-daemon.prefers-color-scheme");
 
         var latitude = new Variant.double (settings_act.last_coordinates.latitude);
         var longitude = new Variant.double (settings_act.last_coordinates.longitude);
@@ -505,20 +505,20 @@ public class Greeter.UserCard : Greeter.BaseCard {
     }
 
     private void set_wingpanel_settings () {
-        var wingpanel_schema = SettingsSchemaSource.get_default ().lookup ("io.elementary.desktop.wingpanel", true);
+        var wingpanel_schema = SettingsSchemaSource.get_default ().lookup ("org.orbylis.desktop.wingpanel", true);
         if (wingpanel_schema != null && wingpanel_schema.has_key ("use-transparency")) {
-            var wingpanel_settings = new GLib.Settings ("io.elementary.desktop.wingpanel");
+            var wingpanel_settings = new GLib.Settings ("org.orbylis.desktop.wingpanel");
             wingpanel_settings.set_boolean ("use-transparency", settings_act.wingpanel_use_transparency);
         }
 
-        var wingpanel_power_schema = SettingsSchemaSource.get_default ().lookup ("io.elementary.panel.power", true);
+        var wingpanel_power_schema = SettingsSchemaSource.get_default ().lookup ("org.orbylis.panel.power", true);
         if (wingpanel_power_schema != null && wingpanel_power_schema.has_key ("show-percentage")) {
-            var wingpanel_power_settings = new GLib.Settings ("io.elementary.panel.power");
+            var wingpanel_power_settings = new GLib.Settings ("org.orbylis.panel.power");
             wingpanel_power_settings.set_boolean ("show-percentage", settings_act.wingpanel_show_percentage);
         } else {
-            wingpanel_power_schema = SettingsSchemaSource.get_default ().lookup ("io.elementary.desktop.wingpanel.power", true);
+            wingpanel_power_schema = SettingsSchemaSource.get_default ().lookup ("org.orbylis.desktop.wingpanel.power", true);
             if (wingpanel_power_schema != null && wingpanel_power_schema.has_key ("show-percentage")) {
-                var wingpanel_power_settings = new GLib.Settings ("io.elementary.desktop.wingpanel.power");
+                var wingpanel_power_settings = new GLib.Settings ("org.orbylis.desktop.wingpanel.power");
                 wingpanel_power_settings.set_boolean ("show-percentage", settings_act.wingpanel_show_percentage);
             }
         }

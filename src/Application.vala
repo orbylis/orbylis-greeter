@@ -29,7 +29,7 @@ public class Greeter.Application : Gtk.Application {
 
     public Application () {
         Object (
-            application_id: "com.oculusdesktop.greeter",
+            application_id: "org.orbylis.greeter",
             flags: ApplicationFlags.FLAGS_NONE
         );
     }
@@ -73,11 +73,11 @@ public class Greeter.Application : Gtk.Application {
             });
         }
 
-        var settings = new GLib.Settings ("io.elementary.greeter");
+        var settings = new GLib.Settings ("org.orbylis.greeter");
 
         var greeter_conf = new GLib.KeyFile ();
         try {
-            greeter_conf.load_from_file (GLib.Path.build_filename (Constants.CONF_DIR, "com.oculusdesktop.greeter.conf"), GLib.KeyFileFlags.NONE);
+            greeter_conf.load_from_file (GLib.Path.build_filename (Constants.CONF_DIR, "org.orbylis.greeter.conf"), GLib.KeyFileFlags.NONE);
         } catch (Error e) {
             critical (e.message);
         }

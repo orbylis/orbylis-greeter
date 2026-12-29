@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  *
  * Stands in for pam-helper.c, so that the lock screen's tests never authenticate anyone for real. It notes what it
  * was asked and lets the test say what PAM would have.

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
 /* Shown before the user list on a computer whose system disk is not encrypted (os-image ADR 0028) */
@@ -24,7 +24,7 @@ public class Greeter.EncryptOfferView : Gtk.Box {
         public string? failed = null;
     }
 
-    private const string SOCKET = "/run/oculus-encrypt-offer.sock";
+    private const string SOCKET = "/run/orbylis-encrypt-offer.sock";
 
     private Gtk.Stack stack;
     private Gtk.CheckButton automatic_button;

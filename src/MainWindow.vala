@@ -29,7 +29,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
     construct {
         decorated = false;
 
-        gsettings = new GLib.Settings ("io.elementary.greeter");
+        gsettings = new GLib.Settings ("org.orbylis.greeter");
         settings = new Greeter.Settings ();
 
         greetd_client.show_message.connect (show_message);
@@ -258,7 +258,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
      * TODO: Find whether boot sequence can be tweaked to fix this.
      */
     private void show_greeter_window () {
-       // Seen at once, so the boot splash fades straight into the card (oculus-afterimage)
+       // Seen at once, so the boot splash fades straight into the card (orbylis-afterimage)
        Idle.add (() => {
            add_css_class ("initialized");
            return Source.REMOVE;
@@ -377,7 +377,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
     }
 
     /**
-     * Hands the screen over to the session without the console showing in between (oculus-afterimage): the greeter's
+     * Hands the screen over to the session without the console showing in between (orbylis-afterimage): the greeter's
      * own widgets fade, then the compositor unblurs the wallpaper and has its last frame held. Whatever goes wrong
      * here, the session still starts, as it did before.
      */
@@ -388,7 +388,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
         Greeter.AfterimageProxy? gala = null;
         try {
             gala = yield Bus.get_proxy<Greeter.AfterimageProxy> (
-                SESSION, "com.oculusdesktop.gala.Afterimage", "/com/oculusdesktop/gala/Afterimage",
+                SESSION, "org.orbylis.gala.Afterimage", "/org/orbylis/gala/Afterimage",
                 DBusProxyFlags.DO_NOT_LOAD_PROPERTIES | DBusProxyFlags.DO_NOT_CONNECT_SIGNALS
             );
             ((DBusProxy) gala).set_default_timeout (5000);
@@ -429,7 +429,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
                 // If the greeter is running on the install medium, check if the Installer has signalled
                 // that it wants the greeter to launch the live (demo) session by means of touching a file
                 if (installer_mode) {
-                    var demo_mode_file = File.new_for_path ("/var/lib/oculus-greeter/demo-mode");
+                    var demo_mode_file = File.new_for_path ("/var/lib/orbylis-greeter/demo-mode");
                     if (demo_mode_file.query_exists ()) {
                         demo_mode_file.@delete ();
                         session = "pantheon-wayland";
@@ -494,7 +494,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
 
     private async void load_users () requires (Act.UserManager.get_default ().is_loaded) {
         // Check if the installer is installed
-        var installer_desktop = new DesktopAppInfo ("com.oculusdesktop.installer.desktop");
+        var installer_desktop = new DesktopAppInfo ("org.orbylis.installer.desktop");
         if (installer_desktop != null) {
             installer_mode = true;
         }
@@ -539,7 +539,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
             /* We're not certain that scaling factor will change, but try to wait for GSD in case it does */
             Timeout.add (500, () => {
                 try {
-                    var initial_setup = AppInfo.create_from_commandline ("com.oculusdesktop.initial-setup", null, GLib.AppInfoCreateFlags.NONE);
+                    var initial_setup = AppInfo.create_from_commandline ("org.orbylis.initial-setup", null, GLib.AppInfoCreateFlags.NONE);
                     initial_setup.launch (null, null);
                 } catch (Error e) {
                     string error_text = _("Unable to Launch Initial Setup");

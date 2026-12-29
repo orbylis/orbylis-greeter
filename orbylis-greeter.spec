@@ -1,10 +1,10 @@
 
-Name:           oculus-greeter
+Name:           orbylis-greeter
 Version:        27.0
 Release:        %autorelease -b 22
-Summary:        Login screen of Oculus Desktop
+Summary:        Login screen of Orbylis Desktop
 License:        GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later
-URL:            https://github.com/oculus-desktop/oculus-greeter
+URL:            https://github.com/orbylis/orbylis-greeter
 # This spec lives in the source repository; the archive is "git archive" of the released commit
 Source0:        %{name}-%{version}.tar.gz
 
@@ -41,7 +41,7 @@ BuildRequires:  pkgconfig(gtk+-3.0)
 The screen where people pick their account and sign in.
 
 It originated at elementary OS (https://github.com/elementary/greeter) and is
-now maintained by Oculus Desktop.
+now maintained by Orbylis Desktop.
 
 %prep
 %autosetup
@@ -52,7 +52,7 @@ now maintained by Oculus Desktop.
 
 %install
 %meson_install
-%find_lang com.oculusdesktop.greeter
+%find_lang org.orbylis.greeter
 
 %check
 # as the repositories' CI runs them: a virtual X display, no accessibility bus, software rendering
@@ -60,16 +60,16 @@ export LANG=C.UTF-8 NO_AT_BRIDGE=1 GTK_A11Y=none GSK_RENDERER=cairo GSETTINGS_BA
 export XDG_RUNTIME_DIR="$(mktemp -d)"
 xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- meson test -C %{_vpath_builddir} --print-errorlogs --timeout-multiplier 3
 
-%files -f com.oculusdesktop.greeter.lang
+%files -f org.orbylis.greeter.lang
 %license LICENSE
-%{_bindir}/com.oculusdesktop.greeter
-%{_bindir}/com.oculusdesktop.greeter-session-manager
-%{_datadir}/applications/com.oculusdesktop.greeter.desktop
-%{_datadir}/com.oculusdesktop.greeter/
-%{_datadir}/glib-2.0/schemas/com.oculusdesktop.greeter.gschema.xml
-%{_datadir}/icons/hicolor/48x48/apps/com.oculusdesktop.greeter.settings.svg
-%{_datadir}/icons/hicolor/48x48@2/apps/com.oculusdesktop.greeter.settings.svg
-%{_metainfodir}/com.oculusdesktop.greeter.metainfo.xml
+%{_bindir}/org.orbylis.greeter
+%{_bindir}/org.orbylis.greeter-session-manager
+%{_datadir}/applications/org.orbylis.greeter.desktop
+%{_datadir}/org.orbylis.greeter/
+%{_datadir}/glib-2.0/schemas/org.orbylis.greeter.gschema.xml
+%{_datadir}/icons/hicolor/48x48/apps/org.orbylis.greeter.settings.svg
+%{_datadir}/icons/hicolor/48x48@2/apps/org.orbylis.greeter.settings.svg
+%{_metainfodir}/org.orbylis.greeter.metainfo.xml
 
 %changelog
 %autochangelog

@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
 /* Who is agreeing: a list of the administrators, or a name field where the service sends none (an older image) */
@@ -58,7 +58,7 @@ public class Greeter.ApproverPicker : Gtk.Box {
     private static Gtk.ListItemFactory rows (bool keep_space) {
         var factory = new Gtk.SignalListItemFactory ();
         factory.setup.connect ((object) => {
-            var icon = new Gtk.Image.from_icon_name ("com.oculusdesktop.settings.screentime-limits") {
+            var icon = new Gtk.Image.from_icon_name ("org.orbylis.settings.screentime-limits") {
                 pixel_size = 24,
                 tooltip_text = _("Parent")
             };

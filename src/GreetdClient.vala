@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  *
  * Minimal greetd IPC client (https://man.sr.ht/~kennylevinsen/greetd/):
  * 4-byte native-endian length prefix followed by a JSON payload over $GREETD_SOCK.
@@ -33,12 +33,12 @@ public class Greeter.GreetdClient : GLib.Object {
     public signal void show_message (string text, Greeter.MessageType type);
     public signal void show_prompt (string text, Greeter.PromptType type);
     public signal void authentication_complete ();
-    // Oculus Desktop: progress of the home folder migration (pam_oculus_home_migrate): "state NAME" or "progress DONE TOTAL"
+    // Orbylis Desktop: progress of the home folder migration (pam_orbylis_home_migrate): "state NAME" or "progress DONE TOTAL"
     public signal void migration (string status);
 
-    private const string MIGRATION_PREFIX = "oculus-home-migrate:";
+    private const string MIGRATION_PREFIX = "orbylis-home-migrate:";
     // A question from the migration, answered with answer_migration ()
-    private const string MIGRATION_QUESTION = "oculus-home-migrate?:";
+    private const string MIGRATION_QUESTION = "orbylis-home-migrate?:";
 
     // While true the conversation is being read in the background, and nothing else may be sent over it
     public bool migrating { get; private set; default = false; }
@@ -50,7 +50,7 @@ public class Greeter.GreetdClient : GLib.Object {
     // Whether the user's answer has been sent: being asked again after that means it was not accepted
     public bool was_answered { get; protected set; default = false; }
 
-    // Greeter-side policy, read from com.oculusdesktop.greeter.conf ([greeter] section)
+    // Greeter-side policy, read from org.orbylis.greeter.conf ([greeter] section)
     public bool show_manual_login_hint { get; private set; default = false; }
     public bool hide_users_hint { get; private set; default = false; }
 

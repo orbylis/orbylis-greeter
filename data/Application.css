@@ -14,7 +14,7 @@ window.background.initialized {
     opacity: 1;
 }
 
-/* Signing in: the widgets go, the compositor keeps the wallpaper and the panel (oculus-afterimage) */
+/* Signing in: the widgets go, the compositor keeps the wallpaper and the panel (orbylis-afterimage) */
 window.background.leaving {
     opacity: 0;
     transition: opacity 550ms ease;

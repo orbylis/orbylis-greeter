@@ -1,4 +1,4 @@
-# Example /etc/greetd/config.toml for the Pantheon greeter (see Oculus Desktop os-image).
+# Example /etc/greetd/config.toml for the Pantheon greeter (see Orbylis Desktop os-image).
 [terminal]
 vt = 1
 

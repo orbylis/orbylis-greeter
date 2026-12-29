@@ -1,5 +1,5 @@
 project(
-    'com.oculusdesktop.greeter',
+    'org.orbylis.greeter',
     'vala', 'c',
     version: '27.0',
     meson_version: '>= 0.58.0'
@@ -10,7 +10,7 @@ i18n = import('i18n')
 vala = meson.get_compiler('vala')
 
 conf_data = configuration_data()
-conf_data.set('CONF_DIR', join_paths(get_option('prefix'), get_option('datadir'), 'com.oculusdesktop.greeter'))
+conf_data.set('CONF_DIR', join_paths(get_option('prefix'), get_option('datadir'), 'org.orbylis.greeter'))
 conf_data.set('GETTEXT_PACKAGE', meson.project_name())
 conf_data.set('LOCALE_DIR', join_paths(get_option('prefix'), get_option('localedir')))
 

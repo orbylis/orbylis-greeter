@@ -1,12 +1,12 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 // The greeter's cards and views, driven, with stand-ins for Gala's lock keys and Family's screen time on a private
 // bus of this process's own. Nothing is sent to the real encryption service.
 
-[DBus (name = "com.oculusdesktop.gala.DesktopIntegration")]
+[DBus (name = "org.orbylis.gala.DesktopIntegration")]
 public class FakeGala : Object {
     public signal void caps_lock_state_changed ();
     public signal void num_lock_state_changed ();
@@ -22,7 +22,7 @@ public class FakeGala : Object {
     }
 }
 
-[DBus (name = "com.oculusdesktop.Family1")]
+[DBus (name = "org.orbylis.Family1")]
 public class FakeFamily : Object {
     internal Mutex mutex = Mutex ();
     internal bool allowed = true;
@@ -57,9 +57,9 @@ void* serve () {
         var connection = new DBusConnection.for_address_sync (
             Environment.get_variable ("DBUS_SESSION_BUS_ADDRESS"),
             DBusConnectionFlags.AUTHENTICATION_CLIENT | DBusConnectionFlags.MESSAGE_BUS_CONNECTION);
-        connection.register_object ("/com/oculusdesktop/gala/DesktopIntegration", gala);
-        connection.register_object ("/com/oculusdesktop/Family1", family);
-        foreach (var name in new string[] { "com.oculusdesktop.gala.DesktopIntegration", "com.oculusdesktop.Family1" }) {
+        connection.register_object ("/org/orbylis/gala/DesktopIntegration", gala);
+        connection.register_object ("/org/orbylis/Family1", family);
+        foreach (var name in new string[] { "org.orbylis.gala.DesktopIntegration", "org.orbylis.Family1" }) {
             connection.call_sync ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                 "RequestName", new Variant ("(su)", name, 0), null, DBusCallFlags.NONE, -1);
         }
@@ -277,7 +277,7 @@ void test_encrypt_offer () {
 
 void test_recovery_swap () {
     // These reach for the service's socket: never where there is a real one
-    if (FileUtils.test ("/run/oculus-encrypt-offer.sock", FileTest.EXISTS)) {
+    if (FileUtils.test ("/run/orbylis-encrypt-offer.sock", FileTest.EXISTS)) {
         Test.skip ("this computer runs the encryption service");
         return;
     }
@@ -453,7 +453,7 @@ int main (string[] args) {
     }
 
     // The session button lists the sessions the application offers
-    var app = new Gtk.Application ("com.oculusdesktop.greeter.Test", ApplicationFlags.NON_UNIQUE);
+    var app = new Gtk.Application ("org.orbylis.greeter.Test", ApplicationFlags.NON_UNIQUE);
     try {
         app.register ();
     } catch (Error e) {

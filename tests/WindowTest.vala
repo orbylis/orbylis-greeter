@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 /*
@@ -113,9 +113,9 @@ DBusMessage? serve (DBusConnection connection, owned DBusMessage message, bool i
                 properties = user_properties (user);
             }
         }
-        if (iface == "io.elementary.pantheon.AccountsService") {
+        if (iface == "org.orbylis.pantheon.AccountsService") {
             properties = desktop_properties ();
-        } else if (iface == "io.elementary.SettingsDaemon.AccountsService") {
+        } else if (iface == "org.orbylis.SettingsDaemon.AccountsService") {
             properties = settings_properties ();
         }
         reply.set_body (new Variant.tuple ({ properties }));
@@ -170,9 +170,9 @@ void* serve_bus () {
             DBusConnectionFlags.AUTHENTICATION_CLIENT | DBusConnectionFlags.MESSAGE_BUS_CONNECTION);
         connection.add_filter (serve);
         string[] names = {
-            "org.freedesktop.Accounts", "org.freedesktop.login1", "com.oculusdesktop.Family1",
-            "com.oculusdesktop.gala.Afterimage", "com.oculusdesktop.gala",
-            "com.oculusdesktop.gala.DesktopIntegration"
+            "org.freedesktop.Accounts", "org.freedesktop.login1", "org.orbylis.Family1",
+            "org.orbylis.gala.Afterimage", "org.orbylis.gala",
+            "org.orbylis.gala.DesktopIntegration"
         };
         if (Greeter.Application.lock_mode) {
             names += "org.freedesktop.portal.Desktop";
@@ -334,7 +334,7 @@ void test_user_list () {
     assert_cmpint (power.get_int ("sleep-inactive-ac-timeout"), CompareOperator.EQ, 1200);
     var light = new Settings ("org.gnome.settings-daemon.plugins.color");
     assert_true (light.get_uint ("night-light-temperature") == 4000);
-    assert_true (new Settings ("io.elementary.desktop.wingpanel").get_boolean ("use-transparency"));
+    assert_true (new Settings ("org.orbylis.desktop.wingpanel").get_boolean ("use-transparency"));
     assert_false (sam.is_24h);
 
     /* The greeter is the portal that other programs ask about dark style */
@@ -406,16 +406,16 @@ void test_wrong_password () {
 void test_migration () {
     var sam = card ("sam");
     var password = password_of (sam);
-    greetd.expect (info ("oculus-home-migrate:state resuming"));
-    greetd.expect (info ("oculus-home-migrate:progress 50 200"));
-    greetd.expect ("""{"type":"auth_message","auth_message_type":"visible","auth_message":"oculus-home-migrate?:space 5"}""");
+    greetd.expect (info ("orbylis-home-migrate:state resuming"));
+    greetd.expect (info ("orbylis-home-migrate:progress 50 200"));
+    greetd.expect ("""{"type":"auth_message","auth_message_type":"visible","auth_message":"orbylis-home-migrate?:space 5"}""");
     password.text = "right";
     password.activate ();
     wait_until (() => says (sam, "Sign In Without Migrating"));
     asked ();
 
     /* The migration stops, and its screen stays up for the reason */
-    greetd.expect (info ("oculus-home-migrate:failed The disk reported an error"));
+    greetd.expect (info ("orbylis-home-migrate:failed The disk reported an error"));
     greetd.expect ("""{"type":"error","error_type":"auth_error","description":"stopped"}""");
     greetd.expect ("""{"type":"success"}""");
     greetd.expect (secret ("Password:"));
@@ -461,7 +461,7 @@ void test_refused_session_start () {
     assert_false (window ().has_css_class ("leaving"));
     dialog.response (Gtk.ResponseType.CLOSE);
     var changes = called ();
-    assert_true ("Prepare /com/oculusdesktop/gala/Afterimage" in changes);
+    assert_true ("Prepare /org/orbylis/gala/Afterimage" in changes);
     assert_false ("FinishGreeter" in changes);
     asked ();
 }
@@ -487,7 +487,7 @@ void test_sign_in () {
     assert_true ("gnome-session" in sent);
     assert_true ("XDG_SESSION_DESKTOP=pantheon" in sent);
     assert_true (window ().has_css_class ("leaving"));
-    var saved = new Settings ("io.elementary.greeter");
+    var saved = new Settings ("org.orbylis.greeter");
     assert_cmpstr (saved.get_string ("last-user"), CompareOperator.EQ, "sam");
     assert_cmpstr (saved.get_string ("last-session-type"), CompareOperator.EQ, "pantheon-wayland");
     assert_true ("%s/User1002".printf (ACCOUNTS) in changes);
@@ -546,7 +546,7 @@ void test_lock_preserves_session_settings () {
     assert_cmpint (interface_settings.get_int ("cursor-size"), CompareOperator.EQ, 24);
     var background = new Settings ("org.gnome.desktop.background");
     assert_cmpint (background.get_enum ("picture-options"), CompareOperator.EQ, 2);
-    assert_cmpstr (background.get_string ("picture-uri"), CompareOperator.EQ, "file:///usr/share/backgrounds/oculus-tokyo-day.jpg");
+    assert_cmpstr (background.get_string ("picture-uri"), CompareOperator.EQ, "file:///usr/share/backgrounds/orbylis-tokyo-day.jpg");
     assert_cmpstr (background.get_string ("primary-color"), CompareOperator.EQ, "#1a1b26");
     var mouse = new Settings ("org.gnome.desktop.peripherals.mouse");
     assert_false (mouse.get_boolean ("left-handed"));
@@ -559,7 +559,7 @@ void test_lock_preserves_session_settings () {
     assert_true (light.get_uint ("night-light-temperature") == 6500);
     var power = new Settings ("org.gnome.settings-daemon.plugins.power");
     assert_cmpint (power.get_int ("sleep-inactive-ac-timeout"), CompareOperator.EQ, 3600);
-    assert_false (new Settings ("io.elementary.desktop.wingpanel").get_boolean ("use-transparency"));
+    assert_false (new Settings ("org.orbylis.desktop.wingpanel").get_boolean ("use-transparency"));
     /* Dark style still follows the real session portal without Greeter.SettingsPortal clobbering it */
     assert_true (Gtk.Settings.get_default ().gtk_application_prefer_dark_theme);
 }
@@ -594,7 +594,7 @@ void test_lock () {
     called ();
     fake_pam_finish (true);
     assert_true ("Unlock /org/freedesktop/login1/session/seat" in called ());
-    var greeter_settings = new Settings ("io.elementary.greeter");
+    var greeter_settings = new Settings ("org.orbylis.greeter");
     assert_cmpstr (greeter_settings.get_string ("last-user"), CompareOperator.EQ, "sam");
     assert_cmpstr (greeter_settings.get_string ("last-session-type"), CompareOperator.EQ, "pantheon-wayland");
 }
@@ -631,7 +631,7 @@ int main (string[] args) {
     Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR | LogLevelFlags.LEVEL_CRITICAL);
 
     /* The greeter would talk to these if they were there */
-    foreach (var socket in new string[] { "/run/oculus-encrypt-offer.sock", "/run/oculus-pin.sock" }) {
+    foreach (var socket in new string[] { "/run/orbylis-encrypt-offer.sock", "/run/orbylis-pin.sock" }) {
         if (FileUtils.test (socket, FileTest.EXISTS)) {
             return 77;
         }
@@ -663,9 +663,9 @@ int main (string[] args) {
         greetd = new FakeGreetd (socket);
         Environment.set_variable ("GREETD_SOCK", socket, true);
 
-        FileUtils.set_contents (dir + "/com.oculusdesktop.initial-setup",
+        FileUtils.set_contents (dir + "/org.orbylis.initial-setup",
                                 "#!/bin/sh\n: > '%s/initial-setup-ran'\n".printf (dir));
-        FileUtils.chmod (dir + "/com.oculusdesktop.initial-setup", 0755);
+        FileUtils.chmod (dir + "/org.orbylis.initial-setup", 0755);
         Environment.set_variable ("PATH", dir + ":" + Environment.get_variable ("PATH"), true);
         Environment.set_variable ("XDG_DATA_HOME", dir + "/data", true);
     } catch (Error e) {
@@ -692,7 +692,7 @@ int main (string[] args) {
         Thread.usleep (1000);
     }
 
-    new Settings ("io.elementary.greeter").set_string ("last-user", "sam");
+    new Settings ("org.orbylis.greeter").set_string ("last-user", "sam");
     if (mode == "greeter") {
         greetd.expect (secret ("Password:"));
     } else if (mode == "lock") {
@@ -705,7 +705,7 @@ int main (string[] args) {
         interface_settings.set_int ("cursor-size", 24);
         var background = new Settings ("org.gnome.desktop.background");
         background.set_enum ("picture-options", 2);
-        background.set_string ("picture-uri", "file:///usr/share/backgrounds/oculus-tokyo-day.jpg");
+        background.set_string ("picture-uri", "file:///usr/share/backgrounds/orbylis-tokyo-day.jpg");
         background.set_string ("primary-color", "#1a1b26");
         var mouse = new Settings ("org.gnome.desktop.peripherals.mouse");
         mouse.set_boolean ("left-handed", false);
@@ -718,8 +718,8 @@ int main (string[] args) {
         light.set_uint ("night-light-temperature", 6500);
         var power = new Settings ("org.gnome.settings-daemon.plugins.power");
         power.set_int ("sleep-inactive-ac-timeout", 3600);
-        new Settings ("io.elementary.desktop.wingpanel").set_boolean ("use-transparency", false);
-        new Settings ("io.elementary.greeter").set_string ("last-session-type", "pantheon-wayland");
+        new Settings ("org.orbylis.desktop.wingpanel").set_boolean ("use-transparency", false);
+        new Settings ("org.orbylis.greeter").set_string ("last-session-type", "pantheon-wayland");
     }
     start_application ();
 

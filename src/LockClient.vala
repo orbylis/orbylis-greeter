@@ -1,8 +1,8 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Oculus Desktop: replaces the greetd conversation when the greeter runs as an
- * in-session lock screen (com.oculusdesktop.greeter --lock). Authenticates the current
+ * Orbylis Desktop: replaces the greetd conversation when the greeter runs as an
+ * in-session lock screen (org.orbylis.greeter --lock). Authenticates the current
  * user through the pantheon-screenlock PAM service and unlocks the logind session.
  */
 
@@ -19,7 +19,7 @@ private interface Greeter.LogindManager : GLib.Object {
 
 public class Greeter.LockClient : Greeter.GreetdClient {
     private const string PAM_SERVICE = "pantheon-screenlock";
-    // Oculus Desktop: without PIN sign-in, for a lock screen an RDP client can type into
+    // Orbylis Desktop: without PIN sign-in, for a lock screen an RDP client can type into
     private const string PAM_SERVICE_REMOTE = "pantheon-screenlock-remote";
 
     private static unowned LockClient? instance = null;
@@ -45,7 +45,7 @@ public class Greeter.LockClient : Greeter.GreetdClient {
         try {
             var bus = GLib.Bus.get_sync (GLib.BusType.SESSION);
             var reply = bus.call_sync (
-                "com.oculusdesktop.gala", "/com/oculusdesktop/gala/RemoteAccess", "com.oculusdesktop.gala.RemoteAccess",
+                "org.orbylis.gala", "/org/orbylis/gala/RemoteAccess", "org.orbylis.gala.RemoteAccess",
                 "GetRemoteDesktopClient", null, new GLib.VariantType ("(b)"), GLib.DBusCallFlags.NONE, 2000
             );
             return reply.get_child_value (0).get_boolean ();

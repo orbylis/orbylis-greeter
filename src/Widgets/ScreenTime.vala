@@ -1,10 +1,10 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
-/* Oculus Desktop: when an account's screen time is up, says so and lets a child ask a parent for more
- * (oculus-desktop/oculus-family). Without the service there is nothing to show. */
+/* Orbylis Desktop: when an account's screen time is up, says so and lets a child ask a parent for more
+ * (orbylis/orbylis-family). Without the service there is nothing to show. */
 public class Greeter.ScreenTime : Gtk.Box {
     private const int[] MINUTES = { 15, 30, 60, 0 };
 
@@ -77,7 +77,7 @@ public class Greeter.ScreenTime : Gtk.Box {
     private async Variant call (string method, Variant parameters, VariantType? reply_type) throws Error {
         var bus = yield Bus.get (SYSTEM);
         return yield bus.call (
-            "com.oculusdesktop.Family1", "/com/oculusdesktop/Family1", "com.oculusdesktop.Family1",
+            "org.orbylis.Family1", "/org/orbylis/Family1", "org.orbylis.Family1",
             method, parameters, reply_type, NONE, -1
         );
     }
