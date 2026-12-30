@@ -42,6 +42,8 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
                 user_card?.end_migration ();
             } else if (user_card != null) {
                 user_card.show_migration (status);
+            } else if (status.has_prefix ("desktop ask ")) {
+                greetd_client.answer_migration.begin ();
             } else if (status.has_prefix ("ask ")) {
                 // Manual login has nowhere to ask: sign in as before, and ask from the user list another time
                 greetd_client.answer_migration.begin ("skip");
@@ -139,7 +141,8 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
             propagation_phase = CAPTURE
         };
         key_controller.key_pressed.connect ((keyval, keycode, state) => {
-            if (!(current_card is UserCard)) {
+            // The arrows belong to the card while it is being moved
+            if (!(current_card is UserCard) || greetd_client.migrating) {
                 return Gdk.EVENT_PROPAGATE;
             }
 

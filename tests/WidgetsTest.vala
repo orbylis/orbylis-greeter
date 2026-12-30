@@ -218,6 +218,43 @@ void test_migration_view () {
     assert_cmpint (answers.length, CompareOperator.EQ, 3);
 }
 
+void test_moving_from_oculus () {
+    var view = new Greeter.MigrationView ();
+    var answers = new GenericArray<string> ();
+    view.answered.connect ((answer) => answers.add (answer));
+    present (view);
+    var bar = (Gtk.ProgressBar) all (view, typeof (Gtk.ProgressBar))[0];
+
+    view.update ("desktop state starting");
+    assert_true (says (view, "Moving to Orbylis"));
+    assert_true (says (view, "Getting ready…"));
+    view.update ("desktop progress 3 6");
+    assert_cmpstr (bar.text, CompareOperator.EQ, "50%");
+    // Steps are not bytes
+    assert_false (says (view, "bytes"));
+
+    view.update ("desktop ask password");
+    assert_true (says (view, "Enter your password to finish moving"));
+    assert_false (bar.visible);
+    var entry = (Gtk.Entry) all (view, typeof (Gtk.Entry))[0];
+    button (view, "Continue").clicked ();
+    assert_cmpint (answers.length, CompareOperator.EQ, 0);
+    entry.text = "secret";
+    button (view, "Continue").clicked ();
+    assert_cmpstr (answers[0], CompareOperator.EQ, "secret");
+    assert_cmpstr (entry.text, CompareOperator.EQ, "");
+    assert_true (bar.visible);
+    assert_true (says (view, "Moving to Orbylis"));
+
+    view.update ("desktop ask password");
+    button (view, "Not Now").clicked ();
+    assert_cmpstr (answers[1], CompareOperator.EQ, "");
+
+    view.reset ();
+    view.update ("state starting");
+    assert_true (says (view, "Migrating your files"));
+}
+
 void test_approver_picker () {
     var named = new Greeter.ApproverPicker ({});
     assert_false (named.parents_only);
@@ -468,6 +505,7 @@ int main (string[] args) {
 
     var greeter = new TestSuite ("greeter");
     greeter.add (new TestCase ("migration-view", window_up, test_migration_view, window_down));
+    greeter.add (new TestCase ("moving-from-oculus", window_up, test_moving_from_oculus, window_down));
     greeter.add (new TestCase ("approver-picker", window_up, test_approver_picker, window_down));
     greeter.add (new TestCase ("encrypt-offer", window_up, test_encrypt_offer, window_down));
     greeter.add (new TestCase ("recovery-swap", window_up, test_recovery_swap, window_down));

@@ -40,6 +40,11 @@ public class Greeter.GreetdClient : GLib.Object {
     // A question from the migration, answered with answer_migration ()
     private const string MIGRATION_QUESTION = "orbylis-home-migrate?:";
 
+    // The move to Orbylis from Oculus Desktop (pam_orbylis_migrate), passed on as "desktop …"
+    private const string DESKTOP_PREFIX = "orbylis-migrate:";
+    // Its one question, for the password, which arrives as a secret prompt: answered with answer_migration ()
+    private const string DESKTOP_QUESTION = "orbylis-migrate?:";
+
     // While true the conversation is being read in the background, and nothing else may be sent over it
     public bool migrating { get; private set; default = false; }
 
@@ -282,7 +287,7 @@ public class Greeter.GreetdClient : GLib.Object {
             case "auth_message":
                 var text = resp.get_string_member ("auth_message");
                 // The migration gave up and sign-in is carrying on by the usual route
-                if (migrating && !text.has_prefix (MIGRATION_PREFIX) && !text.has_prefix (MIGRATION_QUESTION)) {
+                if (migrating && !is_from_a_migration (text)) {
                     migrating = false;
                     migration ("done");
                 }
@@ -298,6 +303,12 @@ public class Greeter.GreetdClient : GLib.Object {
                         show_prompt (text, Greeter.PromptType.QUESTION);
                         break;
                     case "secret":
+                        if (text.has_prefix (DESKTOP_QUESTION)) {
+                            migrating = true;
+                            migration ("desktop ask " + text.substring (DESKTOP_QUESTION.length));
+                            break;
+                        }
+
                         show_prompt (text, Greeter.PromptType.SECRET);
                         break;
                     case "error":
@@ -308,6 +319,13 @@ public class Greeter.GreetdClient : GLib.Object {
                         if (text.has_prefix (MIGRATION_PREFIX)) {
                             migrating = true;
                             migration (text.substring (MIGRATION_PREFIX.length));
+                            answer_migration.begin ();
+                            break;
+                        }
+
+                        if (text.has_prefix (DESKTOP_PREFIX)) {
+                            migrating = true;
+                            migration ("desktop " + text.substring (DESKTOP_PREFIX.length));
                             answer_migration.begin ();
                             break;
                         }
@@ -326,6 +344,11 @@ public class Greeter.GreetdClient : GLib.Object {
                 authentication_complete ();
                 break;
         }
+    }
+
+    private static bool is_from_a_migration (string text) {
+        return text.has_prefix (MIGRATION_PREFIX) || text.has_prefix (MIGRATION_QUESTION)
+               || text.has_prefix (DESKTOP_PREFIX) || text.has_prefix (DESKTOP_QUESTION);
     }
 
     // info/error messages need an (empty) acknowledgement for the conversation to proceed

@@ -188,6 +188,42 @@ void test_migration () {
     }
 }
 
+void test_moving_from_oculus () {
+    var client = new Greeter.GreetdClient (null);
+    var states = new GenericArray<string> ();
+    var loop = new MainLoop ();
+    client.migration.connect ((status) => {
+        states.add (status);
+        if (status.has_prefix ("desktop ask ")) {
+            loop.quit ();
+        }
+    });
+    client.authentication_complete.connect (() => loop.quit ());
+    try {
+        greetd.expect (secret ("Password:"));
+        client.authenticate ("sam");
+        greetd.expect (info ("orbylis-migrate:state starting"));
+        greetd.expect (info ("orbylis-migrate:progress 1 7"));
+        greetd.expect (secret ("orbylis-migrate?:password"));
+        client.respond ("hunter2");
+        loop.run ();
+        assert_cmpstr (states[0], CompareOperator.EQ, "desktop state starting");
+        assert_cmpstr (states[1], CompareOperator.EQ, "desktop progress 1 7");
+        assert_cmpstr (states[2], CompareOperator.EQ, "desktop ask password");
+        assert_true (client.migrating);
+        greetd.take ();
+
+        greetd.expect ("""{"type":"success"}""");
+        client.answer_migration.begin ("again");
+        loop.run ();
+        assert_false (client.migrating);
+        assert_true (client.is_authenticated);
+        assert_cmpstr (greetd.take ()[0], CompareOperator.EQ, """{"type":"post_auth_message_response","response":"again"}""");
+    } catch (Error e) {
+        error ("%s", e.message);
+    }
+}
+
 void test_start_session () {
     var client = new Greeter.GreetdClient (null);
     try {
@@ -272,6 +308,7 @@ int main (string[] args) {
     greeter.add (new TestCase ("policy", greetd_up, test_policy, greetd_down));
     greeter.add (new TestCase ("sign-in", greetd_up, test_sign_in, greetd_down));
     greeter.add (new TestCase ("migration", greetd_up, test_migration, greetd_down));
+    greeter.add (new TestCase ("moving-from-oculus", greetd_up, test_moving_from_oculus, greetd_down));
     greeter.add (new TestCase ("start-session", greetd_up, test_start_session, greetd_down));
     TestSuite.get_root ().add_suite ((owned) greeter);
     Test.add_func ("/greeter/fingerprint", test_fingerprint_messages);

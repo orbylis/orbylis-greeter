@@ -3,14 +3,20 @@
  * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
-/* Takes the password's place while the home folder is moved to its new format (os-image ADR 0028) */
+/* Takes the password's place while the home folder is moved to its new format (os-image ADR 0028), or while a person's
+ * files and settings are moved over from Oculus Desktop (docs ADR 0059) */
 public class Greeter.MigrationView : Gtk.Box {
-    /* "retry" or "skip", to a question the migration asked */
+    /* "retry" or "skip" to a question about the home folder, or the password asked for on the way to Orbylis */
     public signal void answered (string answer);
     public signal void dismissed ();
 
     /* Stopped partway: the screen stays until the person chooses what to do */
     public bool failed { get; private set; default = false; }
+
+    // Moving over from Oculus Desktop: its progress counts steps, not bytes
+    private bool desktop = false;
+    private Gtk.Box password_box;
+    private Greeter.PasswordEntry password_entry;
 
     private Gtk.Label keep_label;
     private Gtk.Box buttons;
@@ -88,11 +94,35 @@ public class Greeter.MigrationView : Gtk.Box {
         });
         restart_button.clicked.connect (() => restart.begin ());
 
+        password_entry = new Greeter.PasswordEntry () {
+            secondary_icon_tooltip_text = _("Continue")
+        };
+        var continue_button = new Gtk.Button.with_label (_("Continue"));
+        continue_button.add_css_class (Granite.CssClass.SUGGESTED);
+        var later_button = new Gtk.Button.with_label (_("Not Now"));
+        var choices = new Gtk.Box (HORIZONTAL, 6) {
+            halign = CENTER,
+            homogeneous = true
+        };
+        choices.append (later_button);
+        choices.append (continue_button);
+        password_box = new Gtk.Box (VERTICAL, 12) {
+            margin_top = 6,
+            visible = false
+        };
+        password_box.append (password_entry);
+        password_box.append (choices);
+
+        password_entry.activate.connect (send_password);
+        continue_button.clicked.connect (send_password);
+        later_button.clicked.connect (() => send (""));
+
         append (title_label);
         append (detail_label);
         append (progress_bar);
         append (amount_label);
         append (keep_label);
+        append (password_box);
         append (buttons);
     }
 
@@ -100,6 +130,19 @@ public class Greeter.MigrationView : Gtk.Box {
         stop_retrying ();
         show_progress ();
         answered (text);
+    }
+
+    private void send_password () {
+        if (password_entry.text != "") {
+            send (password_entry.text);
+        }
+    }
+
+    private void send (string typed) {
+        // The entry owns what was typed, and clearing it frees that
+        var password = typed.dup ();
+        password_entry.text = "";
+        answer (password);
     }
 
     private void stop_retrying () {
@@ -120,12 +163,33 @@ public class Greeter.MigrationView : Gtk.Box {
     }
 
     private void show_progress () {
-        title_label.label = _("Migrating your files");
-        detail_label.label = _("A one-time change to how your home folder is stored.");
+        describe ();
+        password_box.visible = false;
         progress_bar.visible = true;
         amount_label.visible = true;
         keep_label.visible = true;
         buttons.visible = false;
+    }
+
+    private void describe () {
+        title_label.label = desktop ? _("Moving to Orbylis") : _("Migrating your files");
+        detail_label.label = desktop
+            ? _("A one-time move of your files and settings to their new names.")
+            : _("A one-time change to how your home folder is stored.");
+        progress_bar.update_property (Gtk.AccessibleProperty.LABEL, title_label.label, -1);
+    }
+
+    private void ask_password () {
+        show_choice (_("Enter your password to finish moving"),
+                     _("Your saved passwords are locked with it, and signing in another way does not open them."),
+                     false, false, false);
+        buttons.visible = false;
+        password_box.visible = true;
+        // Once the card shows this page
+        Idle.add (() => {
+            password_entry.grab_focus ();
+            return Source.REMOVE;
+        });
     }
 
     /* A screen with no progress to show, only something to read and choose */
@@ -136,6 +200,7 @@ public class Greeter.MigrationView : Gtk.Box {
         progress_bar.visible = false;
         amount_label.visible = false;
         keep_label.visible = false;
+        password_box.visible = false;
         skip_button.visible = skip;
         retry_button.visible = retry;
         restart_button.visible = can_restart;
@@ -143,9 +208,20 @@ public class Greeter.MigrationView : Gtk.Box {
         announce (title, Gtk.AccessibleAnnouncementPriority.MEDIUM);
     }
 
-    public void update (string status) {
+    public void update (string message) {
+        var status = message;
+        if (status.has_prefix ("desktop ")) {
+            desktop = true;
+            status = status.substring ("desktop ".length);
+        }
+
         var words = status.split (" ");
         stop_retrying ();
+
+        if (desktop && status == "ask password") {
+            ask_password ();
+            return;
+        }
 
         if (words[0] == "failed") {
             failed = true;
@@ -198,12 +274,13 @@ public class Greeter.MigrationView : Gtk.Box {
         stop_pulse ();
         stop_retrying ();
         failed = false;
+        desktop = false;
+        password_entry.text = "";
         show_progress ();
         started_at = 0;
         announced_tenth = -1;
         progress_bar.fraction = 0;
         amount_label.label = "";
-        detail_label.label = _("A one-time change to how your home folder is stored.");
     }
 
     private void pulse (string text) {
@@ -237,6 +314,12 @@ public class Greeter.MigrationView : Gtk.Box {
         /// Translators: percentage of the files moved so far
         progress_bar.text = _("%d%%").printf ((int) (fraction * 100));
 
+        if (desktop) {
+            amount_label.label = "";
+            announce_tenth (fraction);
+            return;
+        }
+
         var now = get_monotonic_time ();
         if (started_at == 0) {
             started_at = now;
@@ -255,7 +338,10 @@ public class Greeter.MigrationView : Gtk.Box {
         }
 
         amount_label.label = text;
+        announce_tenth (fraction);
+    }
 
+    private void announce_tenth (double fraction) {
         var tenth = (int) (fraction * 10);
         if (tenth != announced_tenth) {
             announced_tenth = tenth;
