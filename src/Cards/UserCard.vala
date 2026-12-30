@@ -45,7 +45,7 @@ public class Greeter.UserCard : Greeter.BaseCard {
             margin_start = 24,
             margin_end = 24,
         };
-        username_label.add_css_class (Granite.STYLE_CLASS_H2_LABEL);
+        username_label.add_css_class ("title-2");
 
         password_entry = new Greeter.PasswordEntry ();
         bind_property ("connecting", password_entry, "sensitive", INVERT_BOOLEAN);

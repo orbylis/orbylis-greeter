@@ -42,7 +42,7 @@ public class Greeter.MigrationView : Gtk.Box {
             wrap = true,
             justify = CENTER
         };
-        title_label.add_css_class (Granite.STYLE_CLASS_H3_LABEL);
+        title_label.add_css_class ("title-3");
 
         detail_label = new Gtk.Label (_("A one-time change to how your home folder is stored.")) {
             wrap = true,

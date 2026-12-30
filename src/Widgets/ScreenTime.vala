@@ -31,7 +31,7 @@ public class Greeter.ScreenTime : Gtk.Box {
             var choice = new Gtk.Button () {
                 child = new Gtk.Label (text) { xalign = 0 }
             };
-            choice.add_css_class (Granite.STYLE_CLASS_FLAT);
+            choice.add_css_class ("flat");
             var asked = minutes;
             choice.clicked.connect (() => ask.begin (asked));
             choices.append (choice);

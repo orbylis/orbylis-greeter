@@ -63,13 +63,15 @@ public class Greeter.Application : Gtk.Application {
                 () => debug ("org.freedesktop.portal.Desktop lost")
             );
 
-            unowned var gtk_settings = Gtk.Settings.get_default ();
+            unowned var style_manager = Granite.StyleManager.get_default ();
             unowned var settings_portal = SettingsPortal.get_default ();
 
-            gtk_settings.gtk_application_prefer_dark_theme = settings_portal.prefers_color_scheme == 1;
+            style_manager.color_scheme = settings_portal.prefers_color_scheme == 1
+                ? Gtk.InterfaceColorScheme.DARK : Gtk.InterfaceColorScheme.LIGHT;
 
             settings_portal.notify["prefers-color-scheme"].connect (() => {
-                gtk_settings.gtk_application_prefer_dark_theme = settings_portal.prefers_color_scheme == 1;
+                style_manager.color_scheme = settings_portal.prefers_color_scheme == 1
+                ? Gtk.InterfaceColorScheme.DARK : Gtk.InterfaceColorScheme.LIGHT;
             });
         }
 

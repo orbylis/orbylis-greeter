@@ -106,7 +106,7 @@ public class Greeter.EncryptOfferView : Gtk.Box {
             max_width_chars = 46
         };
         if (heading) {
-            widget.add_css_class (Granite.STYLE_CLASS_H2_LABEL);
+            widget.add_css_class ("title-2");
         }
 
         return widget;

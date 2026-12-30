@@ -344,7 +344,7 @@ void test_user_list () {
     );
     assert_true ("'color-scheme': <uint32 1>" in portal ("ReadAll", new Variant.parsed ("(['org.freedesktop.*'],)")).print (false));
     assert_true ("Requested setting not found" in portal ("Read", new Variant ("(ss)", "x", "y")).get_string ());
-    assert_true (Gtk.Settings.get_default ().gtk_application_prefer_dark_theme);
+    assert_true (Gtk.Settings.get_default ().gtk_interface_color_scheme == Gtk.InterfaceColorScheme.DARK);
 }
 
 void test_arrows_and_disabled_account () {
@@ -560,8 +560,8 @@ void test_lock_preserves_session_settings () {
     var power = new Settings ("org.gnome.settings-daemon.plugins.power");
     assert_cmpint (power.get_int ("sleep-inactive-ac-timeout"), CompareOperator.EQ, 3600);
     assert_false (new Settings ("org.orbylis.desktop.wingpanel").get_boolean ("use-transparency"));
-    /* Dark style still follows the real session portal without Greeter.SettingsPortal clobbering it */
-    assert_true (Gtk.Settings.get_default ().gtk_application_prefer_dark_theme);
+    /* Dark style follows the real session: the greeter asks for no color scheme of its own */
+    assert_true (Granite.StyleManager.get_default ().color_scheme == Gtk.InterfaceColorScheme.DEFAULT);
 }
 
 void test_lock () {

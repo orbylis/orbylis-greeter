@@ -18,7 +18,7 @@ public class Greeter.ManualCard : Greeter.BaseCard {
             hexpand = true,
             margin_bottom = 16
         };
-        label.add_css_class (Granite.STYLE_CLASS_H2_LABEL);
+        label.add_css_class ("title-2");
 
         username_entry = new Gtk.Entry () {
             hexpand = true,
