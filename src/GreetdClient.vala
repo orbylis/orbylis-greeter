@@ -370,10 +370,6 @@ public class Greeter.GreetdClient : GLib.Object {
             throw new GLib.IOError.NOT_FOUND ("Unknown session '%s'".printf (key));
         }
 
-        var cmd = new Json.Array ();
-        foreach (unowned string arg in session.argv) {
-            cmd.add_string_element (arg);
-        }
 
         var env = new Json.Array ();
         env.add_string_element ("XDG_SESSION_TYPE=wayland");
@@ -384,6 +380,22 @@ public class Greeter.GreetdClient : GLib.Object {
         }
         // logind session metadata (pam_systemd reads these from the PAM environment): Pantheon sessions are all "pantheon"
         env.add_string_element ("XDG_SESSION_DESKTOP=%s".printf (key.has_prefix ("pantheon") ? "pantheon" : key));
+
+        start (session.argv, env);
+    }
+
+    /* Instead of a desktop: the Family service goes back to the session that waits, which ends this one */
+    public virtual void start_resume_sync () throws GLib.Error {
+        var env = new Json.Array ();
+        start ({ "busctl", "--system", "call", "org.orbylis.Family1", "/org/orbylis/Family1", "org.orbylis.Family1",
+                 "ResumeSession" }, env);
+    }
+
+    private void start (string[] argv, Json.Array env) throws GLib.Error {
+        var cmd = new Json.Array ();
+        foreach (unowned string arg in argv) {
+            cmd.add_string_element (arg);
+        }
 
         var req = new_request ("start_session");
         req.set_array_member ("cmd", cmd);

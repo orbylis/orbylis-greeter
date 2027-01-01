@@ -21,6 +21,7 @@ executable(
     'FPrintUtils.vala',
     'AfterimageProxy.vala',
     'GreetdClient.vala',
+    'Resume.vala',
     'LockClient.vala',
     'pam-helper.c',
     'pam-helper.vapi',

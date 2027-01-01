@@ -25,6 +25,11 @@ public class Greeter.Application : Gtk.Application {
      */
     public static bool lock_mode = false;
 
+    /* The one account offered, which has a session to go back to (Resume.vala), or null */
+    public static string? resume_user = null;
+    /* Where the Family service says who waits; the tests have their own */
+    public static string? resume_file = null;
+
     private Greeter.GreetdClient greetd_client;
 
     public Application () {
@@ -45,6 +50,8 @@ public class Greeter.Application : Gtk.Application {
         base.startup ();
 
         Granite.init ();
+
+        resume_user = lock_mode ? null : Greeter.Resume.waiting_user (resume_file ?? Greeter.Resume.FILE);
 
         // In lock mode we run inside the user's session, which already has a real portal and settings
         if (!lock_mode) {

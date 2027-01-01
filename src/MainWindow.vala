@@ -58,7 +58,9 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
             valign = END,
             vexpand = true
         };
-        if (greetd_client.show_manual_login_hint && !Greeter.Application.lock_mode) {
+        // Only the account that waits can sign in on the screen it was taken to
+        var resuming = Greeter.Application.resume_user != null;
+        if (greetd_client.show_manual_login_hint && !Greeter.Application.lock_mode && !resuming) {
             extra_login_box.append (manual_login_button);
         }
 
@@ -96,7 +98,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
 
         child = main_box;
 
-        if (!Greeter.Application.lock_mode) {
+        if (!Greeter.Application.lock_mode && !resuming) {
             offer_encryption.begin (manual_login_stack, extra_login_box);
         }
 
@@ -123,7 +125,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
         card_size_group.add_widget (manual_card);
 
         manual_login_button.sensitive = !greetd_client.hide_users_hint;
-        manual_login_button.active = greetd_client.hide_users_hint;
+        manual_login_button.active = greetd_client.hide_users_hint && !resuming;
 
         unowned var user_manager = Act.UserManager.get_default ();
         user_manager.user_added.connect (() => load_users.begin ());
@@ -419,10 +421,36 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
         }
     }
 
+    /* Back to the session that waits: nothing is chosen or saved, and the screen goes to it at once */
+    private async void resume_session () {
+        try {
+            greetd_client.start_resume_sync ();
+        } catch (Error e) {
+            show_start_session_error (e);
+            return;
+        }
+
+        // greetd starts it once the compositor has gone
+        try {
+            Greeter.AfterimageProxy gala = yield Bus.get_proxy<Greeter.AfterimageProxy> (
+                SESSION, "org.orbylis.gala.Afterimage", "/org/orbylis/gala/Afterimage",
+                DBusProxyFlags.DO_NOT_LOAD_PROPERTIES | DBusProxyFlags.DO_NOT_CONNECT_SIGNALS
+            );
+            yield gala.finish_greeter ();
+        } catch (Error e) {
+            warning ("Cannot ask the compositor to exit: %s", e.message);
+        }
+    }
+
     private void authentication_complete () {
         var user_card = current_card as Greeter.UserCard;
         if (user_card != null && !Greeter.Application.lock_mode) {
             gsettings.set_string ("last-user", user_card.user.user_name);
+        }
+
+        if (greetd_client.is_authenticated && Greeter.Application.resume_user != null) {
+            resume_session.begin ();
+            return;
         }
 
         if (greetd_client.is_authenticated) {
@@ -503,9 +531,10 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
         }
 
         var users_list = Act.UserManager.get_default ().list_users ();
-        if (Greeter.Application.lock_mode) {
-            // Locking only ever shows the user who owns this session
-            var current = GLib.Environment.get_user_name ();
+        // Locking only ever shows the user who owns this session, and a screen to go back from, who waits for it
+        var current = Greeter.Application.lock_mode ? GLib.Environment.get_user_name ()
+                                                    : Greeter.Application.resume_user;
+        if (current != null) {
             var only_current = new GLib.SList<unowned Act.User> ();
             foreach (unowned var u in users_list) {
                 if (u.user_name == current) {
@@ -536,7 +565,7 @@ public class Greeter.MainWindow : Gtk.ApplicationWindow {
             }
 
             show_card (selected);
-        } else if (!Greeter.Application.lock_mode) {
+        } else if (current == null) {
             datetime_revealer.reveal_child = false;
 
             /* We're not certain that scaling factor will change, but try to wait for GSD in case it does */

@@ -6,7 +6,7 @@
 /*
  * The greeter as a whole program: its application and window with real user cards, against a scripted greetd, a
  * stand-in PAM and, on a private bus that serves as both session and system bus, stand-ins for AccountsService,
- * Gala, Family and logind. Run once per way of starting: "greeter", "lock" or "no-users".
+ * Gala, Family and logind. Run once per way of starting: "greeter", "lock", "no-users" or "resume".
  */
 
 extern string fake_pam_take ();
@@ -493,6 +493,42 @@ void test_sign_in () {
     assert_true ("%s/User1002".printf (ACCOUNTS) in changes);
 }
 
+/* The screen an account is taken to when it locks: only they are offered, and signing in goes back to their session */
+void test_resume () {
+    wait_until (() => all (window (), typeof (Greeter.UserCard)).length > 0);
+    run_for (600);
+    assert_cmpint (all (window (), typeof (Greeter.UserCard)).length, CompareOperator.EQ, 1);
+    var sam = card ("sam");
+    var toggles = all (window (), typeof (Gtk.ToggleButton));
+    foreach (unowned var toggle in toggles.data) {
+        assert_cmpstr (((Gtk.ToggleButton) toggle).label, CompareOperator.NE, "Manual Login…");
+    }
+
+    greetd.expect ("""{"type":"success"}""");
+    greetd.expect (secret ("Password:"));
+    sam.start_authentication ("sam");
+    asked ();
+    var password = password_of (sam);
+    sam.connecting = false;
+    greetd.expect ("""{"type":"success"}""");
+    greetd.expect ("""{"type":"success"}""");
+    password.text = "right";
+    var changes = "";
+    called ();
+    password.activate ();
+    wait_until (() => {
+        changes += called () + "\n";
+        return "FinishGreeter" in changes;
+    });
+    var sent = asked ();
+    assert_true ("\"type\":\"start_session\"" in sent);
+    assert_true ("ResumeSession" in sent);
+    assert_false ("gnome-session" in sent);
+    // Nothing about the account's desktop is chosen here
+    assert_false ("SetSession" in changes);
+    assert_cmpstr (new Settings ("org.orbylis.greeter").get_string ("last-session-type"), CompareOperator.EQ, "");
+}
+
 void test_manual_login () {
     Gtk.ToggleButton? manual = null;
     var toggles = all (window (), typeof (Gtk.ToggleButton));
@@ -677,8 +713,18 @@ int main (string[] args) {
     }
 
     calls = new GenericArray<string> ();
+    // Never this computer's own
+    Greeter.Application.resume_file = Path.build_filename (dir, "switch");
     var me = Environment.get_user_name ();
-    if (mode == "greeter") {
+    if (mode == "resume") {
+        Environment.set_variable ("XDG_VTNR", "7", true);
+        try {
+            FileUtils.set_contents (Greeter.Application.resume_file, "[switch]\nuser=sam\nvt=7\n");
+        } catch (Error e) {
+            error ("%s", e.message);
+        }
+    }
+    if (mode == "greeter" || mode == "resume") {
         users = { { 1001, "pat", "Pat", true, "plain" }, { 1002, "sam", "Sam", false, "pantheon-wayland" } };
     } else if (mode == "lock") {
         users = { { 1001, "pat", "Pat", false, "plain" }, { 1002, me, "Me", false, "pantheon-wayland" } };
@@ -693,7 +739,7 @@ int main (string[] args) {
     }
 
     new Settings ("org.orbylis.greeter").set_string ("last-user", "sam");
-    if (mode == "greeter") {
+    if (mode == "greeter" || mode == "resume") {
         greetd.expect (secret ("Password:"));
     } else if (mode == "lock") {
         /* Pre-populate live session settings with values distinct from AccountsService */
@@ -734,6 +780,8 @@ int main (string[] args) {
     } else if (mode == "lock") {
         Test.add_func ("/window/lock-preserves-session-settings", test_lock_preserves_session_settings);
         Test.add_func ("/window/lock", test_lock);
+    } else if (mode == "resume") {
+        Test.add_func ("/window/resume", test_resume);
     } else {
         Test.add_func ("/window/no-users", test_no_users);
     }

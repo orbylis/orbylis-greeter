@@ -53,7 +53,7 @@ window_sources = files(
 )
 foreach name : [
     'Application.vala', 'DesktopIntegration.vala', 'FPrintUtils.vala', 'AfterimageProxy.vala', 'GreetdClient.vala',
-    'LockClient.vala', 'pam-helper.vapi', 'MainWindow.vala', 'PantheonAccountsServicePlugin.vala', 'Settings.vala',
+    'LockClient.vala', 'Resume.vala', 'pam-helper.vapi', 'MainWindow.vala', 'PantheonAccountsServicePlugin.vala', 'Settings.vala',
     'SettingsPortal.vala', 'Cards/BaseCard.vala', 'Cards/ManualCard.vala', 'Cards/UserCard.vala',
     'Widgets/ApproverPicker.vala', 'Widgets/CapsLockRevealer.vala', 'Widgets/DateTimeWidget.vala',
     'Widgets/EncryptOfferView.vala', 'Widgets/MigrationView.vala', 'Widgets/PasswordEntry.vala',
@@ -80,7 +80,7 @@ configure_file(input: meson.project_source_root() / 'data' / 'greeter.gschema.xm
 window_schemas = custom_target('window-schemas', output: 'gschemas.compiled', build_by_default: false,
                                command: [ find_program('glib-compile-schemas'), '--strict', meson.current_build_dir() ])
 
-foreach mode : [ 'greeter', 'lock', 'no-users' ]
+foreach mode : [ 'greeter', 'lock', 'no-users', 'resume' ]
     test(
         'window-' + mode,
         test_window,
